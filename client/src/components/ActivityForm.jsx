@@ -21,7 +21,7 @@ export default function ActivityForm({ onSubmit, isLoading }) {
         disabled={isLoading}
       />
       <button type="submit" disabled={!text.trim() || isLoading}>
-        {isLoading ? 'Parsing...' : 'Extract Activities'}
+        {isLoading ? 'Adding...' : 'Add Activities'}
       </button>
     </form>
   );
