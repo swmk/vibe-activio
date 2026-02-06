@@ -84,15 +84,19 @@ export default function App() {
       </header>
 
       <main>
-        <ProfileSelector
-          profiles={profiles}
-          selectedProfileId={selectedProfileId}
-          onSelect={setSelectedProfileId}
-          onCreate={handleCreateProfile}
-          onDelete={handleDeleteProfile}
-        />
+        <div className="card">
+          <ProfileSelector
+            profiles={profiles}
+            selectedProfileId={selectedProfileId}
+            onSelect={setSelectedProfileId}
+            onCreate={handleCreateProfile}
+            onDelete={handleDeleteProfile}
+          />
+        </div>
 
-        <ActivityForm onSubmit={handleParse} isLoading={isLoading} />
+        <div className="card">
+          <ActivityForm onSubmit={handleParse} isLoading={isLoading} />
+        </div>
 
         {error && (
           <div className="error">
