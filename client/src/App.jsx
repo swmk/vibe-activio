@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import ProfileSelector from './components/ProfileSelector';
 import ActivityForm from './components/ActivityForm';
 import ActivityTable from './components/ActivityTable';
+import ViewToggle from './components/ViewToggle';
+import CalendarView from './components/CalendarView';
 import LoadingSpinner from './components/LoadingSpinner';
 import { fetchActivities, parseText, deleteActivity, updateActivity, fetchProfiles, createProfile, deleteProfile } from './services/api';
 
@@ -9,6 +11,7 @@ export default function App() {
   const [activities, setActivities] = useState([]);
   const [profiles, setProfiles] = useState([]);
   const [selectedProfileId, setSelectedProfileId] = useState(null);
+  const [currentView, setCurrentView] = useState('list');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -98,6 +101,10 @@ export default function App() {
           <ActivityForm onSubmit={handleParse} isLoading={isLoading} />
         </div>
 
+        <div className="card">
+          <ViewToggle currentView={currentView} onViewChange={setCurrentView} />
+        </div>
+
         {error && (
           <div className="error">
             {error}
@@ -107,7 +114,11 @@ export default function App() {
 
         {isLoading && <LoadingSpinner />}
 
-        <ActivityTable activities={activities} onDelete={handleDelete} onUpdate={handleUpdate} profiles={profiles} groupByProfile={!selectedProfileId} />
+        {currentView === 'list' ? (
+          <ActivityTable activities={activities} onDelete={handleDelete} onUpdate={handleUpdate} profiles={profiles} groupByProfile={!selectedProfileId} />
+        ) : (
+          <CalendarView activities={activities} onDelete={handleDelete} onUpdate={handleUpdate} profiles={profiles} />
+        )}
       </main>
     </div>
   );
