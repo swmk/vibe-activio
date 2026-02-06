@@ -31,15 +31,39 @@ router.post('/parse', async (req, res, next) => {
 
     const profileId = profile_id ? Number(profile_id) : null;
     const inserted = [];
-    for (const a of activities) {
-      const result = insertStmt.run(a.activity, a.schedule, a.place, a.remark || '', text.trim(), profileId);
-      inserted.push({
-        id: result.lastInsertRowid,
-        activity: a.activity,
-        schedule: a.schedule,
-        place: a.place,
-        remark: a.remark || '',
-      });
+
+    if (profileId) {
+      // Add to the selected profile
+      const profile = db.prepare('SELECT name FROM profiles WHERE id = ?').get(profileId);
+      for (const a of activities) {
+        const result = insertStmt.run(a.activity, a.schedule, a.place, a.remark || '', text.trim(), profileId);
+        inserted.push({
+          id: result.lastInsertRowid,
+          activity: a.activity,
+          schedule: a.schedule,
+          place: a.place,
+          remark: a.remark || '',
+          profile_id: profileId,
+          profile_name: profile ? profile.name : null,
+        });
+      }
+    } else {
+      // No profile selected — add to all profiles
+      const allProfiles = db.prepare('SELECT id, name FROM profiles ORDER BY name').all();
+      for (const a of activities) {
+        for (const p of allProfiles) {
+          const result = insertStmt.run(a.activity, a.schedule, a.place, a.remark || '', text.trim(), p.id);
+          inserted.push({
+            id: result.lastInsertRowid,
+            activity: a.activity,
+            schedule: a.schedule,
+            place: a.place,
+            remark: a.remark || '',
+            profile_id: p.id,
+            profile_name: p.name,
+          });
+        }
+      }
     }
 
     res.status(201).json({ activities: inserted });
