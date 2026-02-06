@@ -30,39 +30,47 @@ router.post('/parse', async (req, res, next) => {
     const activities = await parseActivities(text.trim());
 
     const profileId = profile_id ? Number(profile_id) : null;
+    const allProfiles = db.prepare('SELECT id, name FROM profiles ORDER BY name').all();
     const inserted = [];
 
-    if (profileId) {
-      // Add to the selected profile
-      const profile = db.prepare('SELECT name FROM profiles WHERE id = ?').get(profileId);
-      for (const a of activities) {
-        const result = insertStmt.run(a.activity, a.schedule, a.place, a.remark || '', text.trim(), profileId);
+    for (const a of activities) {
+      let targetProfiles = [];
+
+      // Check if activity has a profile name extracted from text
+      if (a.profile_name) {
+        // Try to match against existing profiles (case-insensitive)
+        const matchedProfile = allProfiles.find(
+          p => p.name.toLowerCase() === a.profile_name.toLowerCase()
+        );
+        if (matchedProfile) {
+          targetProfiles = [matchedProfile];
+        }
+      }
+
+      // If no match found from text, use original logic
+      if (targetProfiles.length === 0) {
+        if (profileId) {
+          // Use selected profile
+          const profile = allProfiles.find(p => p.id === profileId);
+          if (profile) targetProfiles = [profile];
+        } else {
+          // Add to all profiles
+          targetProfiles = allProfiles;
+        }
+      }
+
+      // Insert activity for each target profile
+      for (const p of targetProfiles) {
+        const result = insertStmt.run(a.activity, a.schedule, a.place, a.remark || '', text.trim(), p.id);
         inserted.push({
           id: result.lastInsertRowid,
           activity: a.activity,
           schedule: a.schedule,
           place: a.place,
           remark: a.remark || '',
-          profile_id: profileId,
-          profile_name: profile ? profile.name : null,
+          profile_id: p.id,
+          profile_name: p.name,
         });
-      }
-    } else {
-      // No profile selected — add to all profiles
-      const allProfiles = db.prepare('SELECT id, name FROM profiles ORDER BY name').all();
-      for (const a of activities) {
-        for (const p of allProfiles) {
-          const result = insertStmt.run(a.activity, a.schedule, a.place, a.remark || '', text.trim(), p.id);
-          inserted.push({
-            id: result.lastInsertRowid,
-            activity: a.activity,
-            schedule: a.schedule,
-            place: a.place,
-            remark: a.remark || '',
-            profile_id: p.id,
-            profile_name: p.name,
-          });
-        }
       }
     }
 

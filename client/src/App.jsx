@@ -5,6 +5,7 @@ import ActivityTable from './components/ActivityTable';
 import ViewToggle from './components/ViewToggle';
 import CalendarView from './components/CalendarView';
 import LoadingSpinner from './components/LoadingSpinner';
+import ProcessingFeedback from './components/ProcessingFeedback';
 import { fetchActivities, parseText, deleteActivity, updateActivity, fetchProfiles, createProfile, deleteProfile } from './services/api';
 
 export default function App() {
@@ -14,6 +15,7 @@ export default function App() {
   const [currentView, setCurrentView] = useState('list');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [processingFeedback, setProcessingFeedback] = useState(null);
 
   useEffect(() => {
     fetchProfiles()
@@ -30,9 +32,14 @@ export default function App() {
   async function handleParse(text) {
     setIsLoading(true);
     setError(null);
+    setProcessingFeedback(null);
     try {
       const newActivities = await parseText(text, selectedProfileId);
       setActivities((prev) => [...newActivities, ...prev]);
+      // Show processing feedback
+      setProcessingFeedback(newActivities);
+      // Auto-dismiss after 10 seconds
+      setTimeout(() => setProcessingFeedback(null), 10000);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -112,7 +119,14 @@ export default function App() {
           </div>
         )}
 
-        {isLoading && <LoadingSpinner />}
+        {isLoading && <LoadingSpinner message="Processing your input..." />}
+
+        {processingFeedback && (
+          <ProcessingFeedback
+            activities={processingFeedback}
+            onDismiss={() => setProcessingFeedback(null)}
+          />
+        )}
 
         {currentView === 'list' ? (
           <ActivityTable activities={activities} onDelete={handleDelete} onUpdate={handleUpdate} profiles={profiles} groupByProfile={!selectedProfileId} />

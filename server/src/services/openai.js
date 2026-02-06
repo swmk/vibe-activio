@@ -12,10 +12,21 @@ Today's date is ${today}.
 Given a message (email, WhatsApp, school notice), extract ALL activities mentioned into a JSON array.
 
 Each activity object must have exactly these fields:
-- "activity": Name/description of the activity (e.g. "Swimming Class", "Science Fair")
+- "profile_name": The person's name mentioned at the beginning (e.g., "Jack", "Jill", "John"). If multiple people like "Jack and Jill", create separate activities for each person. If no person name is mentioned, use null.
+- "activity": Name/description of the activity ONLY, without any person/profile names. Start with the verb describing the action, not a person's name. Examples:
+  * Input: "Jack swimming class" → profile_name: "Jack", activity: "Swimming class"
+  * Input: "Jack and Jill going up a hill" → Two activities: {profile_name: "Jack", activity: "Going up a hill"}, {profile_name: "Jill", activity: "Going up a hill"}
+  * Input: "Jack fetch a pail of water" → profile_name: "Jack", activity: "Fetch a pail of water"
+  * Input: "John's piano lesson" → profile_name: "John", activity: "Piano lesson"
+  * Input: "Swimming class tomorrow" → profile_name: null, activity: "Swimming class"
 - "schedule": MUST include the actual calendar date and day of week. Resolve all relative references ("next Tuesday", "this Friday", "tomorrow") to concrete dates based on today's date. Format example: "Tuesday, February 11, 2026 at 3:00 PM". If a time is mentioned include it; if not, just include the date and day.
 - "place": Location or venue (e.g. "YMCA Pool", "School Auditorium"). Use "TBD" if not mentioned.
 - "remark": Any additional notes (things to bring, fees, dress code, etc.). Use "" if none.
+
+IMPORTANT:
+- Extract person names from the text and put them in "profile_name" field
+- If text mentions "Jack and Jill", create TWO separate activity objects (one for Jack, one for Jill)
+- The "activity" field should only describe WHAT is happening, not WHO
 
 Return a JSON object with a single key "activities" containing the array.
 If no activities are found, return {"activities": []}.`;
@@ -40,7 +51,7 @@ async function parseActivities(text) {
   }
 
   for (const a of activities) {
-    if (!a.activity || !a.schedule || !a.place) {
+    if (!a.activity || !a.schedule || !a.place || a.profile_name === undefined) {
       throw new Error('LLM returned an activity with missing required fields');
     }
   }

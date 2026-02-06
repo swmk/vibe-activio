@@ -1,8 +1,8 @@
-export default function LoadingSpinner() {
+export default function LoadingSpinner({ message = 'Adding activities...' }) {
   return (
     <div className="spinner-wrapper">
       <div className="spinner" />
-      <p>Adding activities...</p>
+      <p>{message}</p>
     </div>
   );
 }
